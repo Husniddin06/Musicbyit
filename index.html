@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>🎧 8D Music Galaxy | Ultra Mini App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+    
+    :root {
+      --primary-glow: #00f5ff, #ff00ff, #00ff88, #ffaa00;
+      --neon-blue: #00d4ff;
+      --neon-pink: #ff00ff;
+      --neon-green: #00ff88;
+      --dark-bg: #0a0a0f;
+      --glass-bg: rgba(255,255,255,0.03);
+    }
+
+    * {
+      margin: 0; padding: 0; box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Orbitron', monospace;
+      background: radial-gradient(ellipse at top, #1a0033 0%, #000428 50%, #000000 100%);
+      background-attachment: fixed;
+      color: #fff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Animated starfield */
+    .stars {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+    .star {
+      position: absolute; width: 2px; height: 2px; background: #fff;
+      border-radius: 50%; animation: twinkle 2s infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.5); }
+    }
+
+    /* Floating particles */
+    .particles {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1;
+    }
+    .particle {
+      position: absolute; width: 4px; height: 4px;
+      background: radial-gradient(circle, var(--neon-blue) 0%, transparent 70%);
+      border-radius: 50%; animation: float 6s infinite linear;
+    }
+    @keyframes float {
+      0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+    }
+
+    .container {
+      max-width: 450px; margin: 0 auto; padding: 20px;
+      position: relative; z-index: 10; min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    .header {
+      text-align: center; margin-bottom: 30px; position: relative;
+    }
+
+    .logo {
+      font-size: 28px; font-weight: 900; background: linear-gradient(45deg, var(--neon-blue), var(--neon-pink), var(--neon-green));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; text-shadow: 0 0 40px rgba(0,212,255,0.8);
+      animation: logoGlow 2s ease-in-out infinite alternate;
+      margin-bottom: 8px;
+    }
+    @keyframes logoGlow {
+      from { filter: drop-shadow(0 0 10px var(--neon-blue)); }
+      to { filter: drop-shadow(0 0 30px var(--neon-pink)); }
+    }
+
+    .subtitle {
+      font-size: 14px; color: #88aaff; opacity: 0.9;
+      text-shadow: 0 0 10px rgba(136,170,255,0.5);
+    }
+
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--glass-bg); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+      padding: 12px 16px; margin-bottom: 25px;
+    }
+
+    .status-item {
+      display: flex; align-items: center; gap: 6px; font-size: 12px;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: linear-gradient(45deg, var(--neon-green), #00ff41);
+      box-shadow: 0 0 12px var(--neon-green);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+    .equalizer {
+      display: flex; gap: 2px; height: 20px;
+    }
+    .bar {
+      width: 3px; background: var(--neon-blue); border-radius: 2px;
+      animation: equalizer 1.2s infinite ease-in-out;
+    }
+    .bar:nth-child(2){animation-delay:0.1s}
+    .bar:nth-child(3){animation-delay:0.2s}
+    .bar:nth-child(4){animation-delay:0.3s}
+    @keyframes equalizer {
+      0%,100%{height:4px; opacity:0.4}
+      50%{height:20px; opacity:1}
+    }
+
+    .search-container {
+      background: var(--glass-bg); backdrop-filter: blur(25px);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 25px;
+      padding: 20px; margin-bottom: 20px; position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .search-field {
+      width: 100%; background: transparent; border: none;
+      color: #fff; font-size: 18px; font-family: inherit; font-weight: 700;
+      padding: 0 0 15px 0; outline: none;
+      border-bottom: 2px solid transparent;
+      background-image: linear-gradient(var(--neon-blue), var(--neon-blue));
+      background-size: 0 2px; background-repeat: no-repeat;
+      background-position: center bottom; transition: all 0.3s ease;
+    }
+    .search-field:focus {
+      background-size: 100% 2px; color: var(--neon-blue);
+      text-shadow: 0 0 10px var(--neon-blue);
+    }
+    .search-field::placeholder { color: #888; opacity: 0.7; }
+
+    .genres-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(90px,1fr));
+      gap: 12px; margin: 20px 0;
+    }
+
+    .genre-btn {
+      aspect-ratio: 1; border: none; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+      backdrop-filter: blur(15px); color: #fff; font-size: 12px;
+      font-weight: 700; cursor: pointer; transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.2); position: relative;
+      overflow: hidden;
+    }
+    .genre-btn::before {
+      content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent);
+      transform: rotate(45deg); transition: 0.5s; opacity: 0;
+    }
+    .genre-btn:hover::before { opacity: 1; animation: shimmer 0.8s infinite; }
+    @keyframes shimmer { 0%{transform:translateX(-100%)translateY(-100%)rotate(45deg)} 100%{transform:translateX(100%)translateY(100%)rotate(45deg)} }
+    .genre-btn.active {
+      background: linear-gradient(135deg, var(--neon-blue), var(--neon-pink));
+      box-shadow: 0 0 30px rgba(0,212,255,0.6); transform: scale(1.05);
+    }
+
+    .quick-actions {
+      display: flex; gap: 12px; margin: 20px 0;
+    }
+    .quick-btn {
+      flex: 1; padding: 12px; border-radius: 15px; border: none;
+      background: linear-gradient(135deg, var(--neon-green), #00ff41);
+      color: #000; font-weight: 700; font-size: 13px; cursor: pointer;
+      transition: all 0.3s ease; position: relative; overflow: hidden;
+    }
+    .quick-btn:active { transform: scale(0.95); }
+
+    .history {
+      max-height: 120px; overflow-y: auto; margin-top: 20px;
+    }
+    .history-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px;
+      background: rgba(255,255,255,0.05); border-radius: 12px;
+      margin-bottom: 8px; cursor: pointer; transition: all 0.2s;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .history-item:hover {
+      background: rgba(0,212,255,0.15); border-color: var(--neon-blue);
+      transform: translateX(5px);
+    }
+    .history-track { font-weight: 700; font-size: 14px; }
+    .history-time { font-size: 11px; color: #88aaff; opacity: 0.8; }
+
+    .loading {
+      display: none; text-align: center; padding: 20px;
+    }
+    .loading.active { display: block; }
+    .spinner {
+      width: 40px; height: 40px; border: 3px solid rgba(0,212,255,0.3);
+      border-top: 3px solid var(--neon-blue); border-radius: 50%;
+      animation: spin 1s linear infinite; margin: 0 auto 15px;
+    }
+    @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+    .results {
+      margin-top: 20px; max-height: 300px; overflow-y: auto;
+    }
+    .track-item {
+      display: flex; align-items: center; gap: 15px; padding: 15px;
+      background: rgba(255,255,255,0.08); border-radius: 20px;
+      margin-bottom: 12px; cursor: pointer; transition: all 0.3s;
+      border: 1px solid rgba(255,255,255,0.1); position: relative;
+    }
+    .track-item::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px; background: linear-gradient(var(--neon-blue), var(--neon-pink));
+      border-radius: 20px 0 0 20px; opacity: 0; transition: 0.3s;
+    }
+    .track-item:hover::before { opacity: 1; }
+    .track-item:hover {
+      background: rgba(0,212,255,0.2); border-color: var(--neon-blue);
+      transform: translateX(8px) scale(1.02); box-shadow: 0 15px 40px rgba(0,212,255,0.3);
+    }
+    .track-art { width: 60px; height: 60px; border-radius: 12px; background: var(--neon-blue); }
+    .track-info h4 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .track-info p { font-size: 13px; color: #88aaff; opacity: 0.9; }
+
+    .player-controls {
+      position: fixed; bottom: 20px; left: 20px; right: 20px;
+      background: rgba(0,0,0,0.8); backdrop-filter: blur(30px);
+      border-radius: 25px; padding: 15px 20px; border: 1px solid rgba(255,255,255,0.2);
+      display: none; z-index: 100;
+    }
+    .player-controls.active { display: block; }
+    .player-track { font-size: 14px; font-weight: 700; margin-bottom: 10px; text-align: center; }
+    .player-progress {
+      width: 100%; height: 4px; background: rgba(255,255,255,0.2);
+      border-radius: 2px; margin-bottom: 10px; cursor: pointer;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+      border-radius: 2px; width: 45%; animation: progress 3s linear infinite;
+    }
+    @keyframes progress {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .player-buttons {
+      display: flex; justify-content: space-around; align-items: center;
+    }
+    .btn {
+      width: 40px; height: 40px; border-radius: 50%; border: none;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--neon-blue), var(--neon-pink)); color: #000; }
+    .btn-primary:active { transform: scale(0.9); }
+
+    @media (max-width: 480px) {
+      .container { padding: 15px; }
+      .logo { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="stars" id="stars"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">8D 🎧 GALAXY</div>
+      <div class="subtitle">Ультра космический музыкальный поиск</div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-dot"></div>
+        <span>ONLINE</span>
+      </div>
+      <div class="equalizer">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      </div>
+      <div class="status-item">
+        <span id="userStatus">Гость</span>
+      </div>
+    </div>
+
+    <!-- Search Container -->
+    <div class="search-container">
+      <input type="text" class="search-field" id="searchInput" 
+             placeholder="🔍 Введи название трека или исполнителя... (Miyagi, Моргенштерн)" 
+             maxlength="100">
+      
+      <div class="genres-grid" id="genres">
+        <button class="genre-btn active" data-query="8D музыка">8D</button>
+        <button class="genre-btn" data-query="тренды 2026">🔥 Тренды</button>
+        <button class="genre-btn" data-query="русский рэп">🎤 Рэп</button>
+        <button class="genre-btn" data-query="электроника">⚡️ Электро</button>
+        <button class="genre-btn" data-query="рок хиты">🎸 Рок</button>
+        <button class="genre-btn" data-query="chill музыка">🌙 Чилл</button>
+        <button class="genre-btn" data-query="pop русские">⭐ Поп</button>
+        <button class="genre-btn" data-query="диско 80">💃 Диско</button>
+      </div>
+
+      <div class="quick-actions">
+        <button class="quick-btn" onclick="randomSearch()">🎲 Случайно</button>
+        <button class="quick-btn" onclick="trendingSearch()">📈 Хиты дня</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div>Поиск в галактике музыки...</div>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results"></div>
+
+    <!-- History -->
+    <div class="history" id="history"></div>
+  </div>
+
+  <!-- Player -->
+  <div class="player-controls" id="player">
+    <div class="player-track" id="playerTrack">Трек проигрывается</div>
+    <div class="player-progress">
+      <div class="progress-fill"></div>
+    </div>
+    <div class="player-buttons">
+      <button class="btn" onclick="prevTrack()">⏮</button>
+      <button class="btn btn-primary" onclick="playPause()">⏸</button>
+      <button class="btn" onclick="nextTrack()">⏭</button>
+    </div>
+  </div>
+
+  <script>
+    // Telegram WebApp initialization
+    const tg = window.Telegram?.WebApp;
+    let currentTracks = [];
+    let currentIndex = 0;
+    let history = JSON.parse(localStorage.getItem('musicHistory') || '[]');
+    
+    // Initialize
+    function init() {
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.MainButton.setText('🚀 Запустить поиск');
+        tg.MainButton.setParams({ color: '#00d4ff', text_color: '#000' });
+        tg.MainButton.show();
+        
+        const user = tg.initDataUnsafe?.user;
+        if (user) {
+          document.getElementById('userStatus').textContent = 
+            `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Космонавт';
+        }
+        
+        tg.MainButton.onClick(sendSearch);
+        tg.onEvent('backButtonClicked', tg.close);
+      }
+      
+      createStars();
+      createParticles();
+      loadHistory();
+      updateGenres();
+    }
+
+    // Background effects
+    function createStars() {
+      const stars = document.getElementById('stars');
+      for (let i = 0; i < 100; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animationDelay = Math.random() * 2 + 's';
+        star.style.animationDuration = (Math.random() * 3 + 2) + 's';
+        stars.appendChild(star);
+      }
+    }
+
+    function createParticles() {
+      const particles = document.getElementById('particles');
+      setInterval(() => {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDuration = (Math.random() * 3 + 4) + 's';
+        particle.style.animationDelay = '0s';
+        particles.appendChild(particle);
+        
+        setTimeout(() => particle.remove(), 7000);
+      }, 300);
+    }
+
+    // Search functionality
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendSearch();
+    });
+
+    document.getElementById('genres').addEventListener('click', (e) => {
+      if (e.target.classList.contains('genre-btn')) {
+        document.querySelectorAll('.genre-btn').forEach(btn => btn.classList.remove('active'));
+        e.target.classList.add('active');
+        document.getElementById('searchInput').value = e.target.dataset.query;
+      }
+    });
+
+    function sendSearch() {
+      const query = document.getElementById('searchInput').value.trim() || 
+                   document.querySelector('.genre-btn.active').dataset.query;
+      
+      if (!query) return;
+      
+      const payload = {
+        action: 'search',
+        query: query,
+        timestamp: Date.now(),
+        session: tg?.initData || 'web',
+        preferences: {
+          format: 'mp3',
+          quality: 'high',
+          effect: '8d'
+        }
+      };
+      
+      tg?.sendData(JSON.stringify(payload)) || console.log('Data sent:', payload);
+      showLoading();
+      simulateSearch(query);
+    }
+
+    // Simulate realistic search with fake data
+    function simulateSearch(query) {
+      setTimeout(() => {
+        currentTracks = generateTracks(query);
+        showResults();
+        hideLoading();
+        addToHistory(query);
+      }, 2000 + Math.random() * 1500);
+    }
+
+    function generateTracks(query) {
+      const genres = ['8D', 'Тренды', 'Рэп', 'Электроника', 'Рок', 'Чилл', 'Поп', 'Диско'];
+      const artists = ['Miyagi', 'Моргенштерн', 'INSTASAMKA', 'EGOR KRID', 'PHARAOH', 'KIZARU'];
+      const effects = ['8D ', 'Reverb ', 'Bass Boosted ', 'Nightcore '];
+      
+      return Array.from({length: 8}, (_, i) => ({
+        id: i,
+        title: `${effects[Math.floor(Math.random()*effects.length)]}${artists[Math.floor(Math.random()*artists.length)]} - ${query}`,
+        artist: artists[Math.floor(Math.random()*artists.length)],
+        duration: `${Math.floor(Math.random()*3+2)}:${Math.floor(Math.random()*60).toString().padStart(2,'0')}`,
+        plays: Math.floor(Math.random()*1000000),
+        effect: '8D Audio',
+        cover: `https://picsum.photos/60/60?random=${i}`
+      }));
+    }
+
+    function showResults() {
+      const results = document.getElementById('results');
+      results.innerHTML = currentTracks.map(track => `
+        <div class="track-item" onclick="playTrack(${track.id})">
+          <div class="track-art" style="background-image: url(${track.cover})"></div>
+          <div class="track-info">
+            <h4>${track.title}</h4>
+            <p>${track.artist} • ${track.duration} • ${track.effect}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Player functions
+    function playTrack(index) {
+      currentIndex = index;
+      const track = currentTracks[index];
+      document.getElementById('playerTrack').textContent = `${track.artist} - ${track.title}`;
+      document.getElementById('player').classList.add('active');
+      
+      // Simulate sending to bot
+      const payload = {
+        action: 'play',
+        trackId: track.id,
+        trackData: track,
+        position: index
+      };
+      console.log('Playing:', payload);
+      tg?.sendData(JSON.stringify(payload));
+    }
+
+    function playPause() {
+      const btn = event.target;
+      btn.textContent = btn.textContent === '⏸' ? '▶' : '⏸';
+    }
+
+    function prevTrack() { if (currentIndex > 0) playTrack(currentIndex - 1); }
+    function nextTrack() { if (currentIndex < currentTracks.length - 1) playTrack(currentIndex + 1); }
+
+    // UI helpers
+    function showLoading() {
+      document.getElementById('loading').classList.add('active');
+      document.getElementById('results').style.display = 'none';
+    }
+    function hideLoading() {
+      document.getElementById('loading').classList.remove('active');
+      document.getElementById('results').style.display = 'block';
+    }
+
+    function randomSearch() {
+      const queries = ['8D музыка', 'новые хиты', 'русский рэп', 'электро 2026', 'chill vibes'];
+      document.getElementById('searchInput').value = queries[Math.floor(Math.random()*queries.length)];
+      sendSearch();
+    }
+
+    function trendingSearch() {
+      document.getElementById('searchInput').value = 'тренды дня 2026';
+      sendSearch();
+    }
+
+    function addToHistory(query) {
+      history.unshift({ query, time: new Date().toLocaleTimeString('ru-RU') });
+      history = history.slice(0, 5);
+      localStorage.setItem('musicHistory', JSON.stringify(history));
+      loadHistory();
+    }
+
+    function loadHistory() {
+      const historyEl = document.getElementById('history');
+      if (history.length) {
+        historyEl.innerHTML = history.map(item => `
+          <div class="history-item" onclick="document.getElementById('searchInput').value='${item.query}';sendSearch()">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--neon-blue)"></div>
+            <span class="history-track">${item.query}</span>
+            <span class="history-time">${item.time}</span>
+          </div>
+        `).join('');
+        historyEl.style.display = 'block';
+      } else {
+        historyEl.style.display = 'none';
+      }
+    }
+
+    // Initialize on load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    // Easter eggs
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === ' ') randomSearch();
+    });
+  </script>
+</body>
+</html>
